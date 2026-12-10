@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ma liste de tâches</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      padding: 40px 16px;
+      display: grid;
+      place-items: center;
+      font-family: Arial, sans-serif;
+      color: #202334;
+      background: linear-gradient(135deg, #dbeafe, #f5d0fe);
+    }
+
+    .app {
+      width: min(100%, 480px);
+      padding: 28px;
+      background: white;
+      border-radius: 20px;
+      box-shadow: 0 16px 45px #28345422;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 1.8rem;
+    }
+
+    .subtitle {
+      margin: 0 0 24px;
+      color: #70758a;
+    }
+
+    form {
+      display: flex;
+      gap: 10px;
+    }
+
+    input {
+      flex: 1;
+      min-width: 0;
+      padding: 12px 14px;
+      border: 1px solid #d9dce7;
+      border-radius: 10px;
+      font-size: 1rem;
+    }
+
+    button {
+      padding: 12px 16px;
+      border: 0;
+      border-radius: 10px;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+
+    .add-button {
+      color: white;
+      background: #6d5dfc;
+    }
+
+    .add-button:hover {
+      background: #5948e8;
+    }
+
+    .task-list {
+      display: grid;
+      gap: 10px;
+      margin: 22px 0 16px;
+      padding: 0;
+      list-style: none;
+    }
+
+    .task {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px;
+      background: #f7f7fb;
+      border-radius: 10px;
+    }
+
+    .task input {
+      flex: none;
+      width: 18px;
+      height: 18px;
+      accent-color: #6d5dfc;
+      cursor: pointer;
+    }
+
+    .task span {
+      flex: 1;
+      overflow-wrap: anywhere;
+    }
+
+    .task.done span {
+      color: #9699a8;
+      text-decoration: line-through;
+    }
+
+    .delete-button {
+      padding: 6px 9px;
+      color: #b4233b;
+      background: #ffe8ec;
+    }
+
+    .footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      color: #70758a;
+      font-size: 0.9rem;
+    }
+
+    .clear-button {
+      padding: 8px 10px;
+      color: #5948e8;
+      background: #efedff;
+      font-size: 0.9rem;
+    }
+
+    .empty {
+      padding: 18px;
+      color: #85899a;
+      text-align: center;
+      background: #f7f7fb;
+      border-radius: 10px;
+    }
+
+    @media (max-width: 400px) {
+      .app {
+        padding: 20px;
+      }
+
+      form {
+        flex-direction: column;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="app">
+    <h1>✅ Ma liste de tâches</h1>
+    <p class="subtitle">Note ce que tu veux accomplir aujourd’hui.</p>
+
+    <form id="task-form">
+      <input
+        id="task-input"
+        type="text"
+        placeholder="Ex. terminer mon projet"
+        aria-label="Nouvelle tâche"
+        maxlength="100"
+        required
+      >
+      <button class="add-button" type="submit">Ajouter</button>
+    </form>
+
+    <ul class="task-list" id="task-list"></ul>
+
+    <div class="footer">
+      <span id="task-count">0 tâche</span>
+      <button class="clear-button" id="clear-button" type="button">
+        Tout effacer
+      </button>
+    </div>
+  </main>
+
+  <script>
+    const form = document.querySelector("#task-form");
+    const input = document.querySelector("#task-input");
+    const list = document.querySelector("#task-list");
+    const count = document.querySelector("#task-count");
+    const clearButton = document.querySelector("#clear-button");
+
+    let tasks = [];
+
+    function renderTasks() {
+      list.innerHTML = "";
+
+      if (tasks.length === 0) {
+        const message = document.createElement("li");
+        message.className = "empty";
+        message.textContent = "Aucune tâche pour le moment.";
+        list.appendChild(message);
+      }
+
+      tasks.forEach((task) => {
+        const item = document.createElement("li");
+        item.className = task.done ? "task done" : "task";
+
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.checked = task.done;
+        checkbox.setAttribute("aria-label", "Marquer la tâche comme terminée");
+        checkbox.addEventListener("change", () => {
+          task.done = checkbox.checked;
+          renderTasks();
+        });
+
+        const text = document.createElement("span");
+        text.textContent = task.text;
+
+        const deleteButton = document.createElement("button");
+        deleteButton.className = "delete-button";
+        deleteButton.type = "button";
+        deleteButton.textContent = "Supprimer";
+        deleteButton.addEventListener("click", () => {
+          tasks = tasks.filter((currentTask) => currentTask.id !== task.id);
+          renderTasks();
+        });
+
+        item.append(checkbox, text, deleteButton);
+        list.appendChild(item);
+      });
+
+      const remaining = tasks.filter((task) => !task.done).length;
+      count.textContent = `${remaining} tâche${remaining !== 1 ? "s" : ""} restante${remaining !== 1 ? "s" : ""}`;
+    }
+
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+
+      const text = input.value.trim();
+      if (!text) return;
+
+      tasks.push({
+        id: Date.now(),
+        text,
+        done: false
+      });
+
+      input.value = "";
+      input.focus();
+      renderTasks();
+    });
+
+    clearButton.addEventListener("click", () => {
+      tasks = [];
+      renderTasks();
+    });
+
+    renderTasks();
+  </script>
+</body>
+</html>
